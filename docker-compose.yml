@@ -1,0 +1,27 @@
+name: hermes-office
+
+services:
+  hermes-office:
+    build: .
+    container_name: hermes-office
+    restart: unless-stopped
+    environment:
+      HERMES_BIN: /usr/local/bin/hermes
+      HERMES_HOME: /hermes-home
+      ALLOWED_ORIGINS: office.skyrem.my
+      DATA_DIR: /app/data
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /usr/bin/docker:/usr/bin/docker:ro
+      - /usr/local/bin/hermes:/usr/local/bin/hermes:ro
+      - /home/skyrem/hermes:/hermes-home:ro
+      - office-data:/app/data
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  office-data:

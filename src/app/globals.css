@@ -1,1172 +1,401 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
-/* ------------------------------------------------------------------ theme -- */
 :root {
-  --bg: #0f1418;
-  --panel: #131b21ee;
-  --line: #26333d;
-  --text: #dfe7ec;
-  --muted: #8fa2ae;
-  --green: #46c08a;
-  --amber: #f0b556;
-  --red: #e5726f;
-
-  /* Satu skala lapisan untuk seluruh app. Banner error paling atas: kalau backend
-     mati saat panel terbuka, operator harus tetap melihatnya. */
-  --z-side: 15;
-  --z-topbar: 20;
-  --z-sheet: 45;
-  --z-full: 50;
-  --z-dialog: 55;
-  --z-banner: 70;
+  --bg: #d8e0ea;
+  --ink: #1a2330;
+  --muted: #5b6777;
+  --panel: #f7f9fc;
+  --panel-border: #c9d3e0;
+  --accent: #2f6fed;
+  --accent-ink: #fff;
+  --danger: #c0392b;
+  --ok: #2a9d6a;
+  --shadow: 0 12px 40px rgba(26, 35, 48, 0.18);
+  --font: "Segoe UI", "IBM Plex Sans", "Helvetica Neue", sans-serif;
 }
 
-html,
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
 body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
+  font-family: var(--font);
+  color: var(--ink);
   background: var(--bg);
-  color: var(--text);
-  font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow: hidden;
 }
 
-code,
-pre,
-kbd {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100dvh;
 }
 
-/* -------------------------------------------------------------- top bar --- */
-.vp-topbar {
-  position: absolute;
-  inset: 0 0 auto 0;
-  z-index: var(--z-topbar);
+.topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  background: linear-gradient(180deg, #0b1015f2, #0b1015cc 70%, transparent);
-  backdrop-filter: blur(6px);
+  gap: 1rem;
+  padding: 0.7rem 1rem;
+  background: rgba(247, 249, 252, 0.92);
+  border-bottom: 1px solid var(--panel-border);
+  backdrop-filter: blur(8px);
+  z-index: 5;
 }
-.vp-logo {
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  background: linear-gradient(90deg, #7be3b0, #6fb8e8);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.vp-topbar-nav { margin-left: auto; }
-/* Panggung tampilan (3D/Kanban/Sprite). Di desktop ia tetap di BELAKANG top bar yang
-   transparan; di layar sempit ia digeser ke bawah top bar (lihat media query). */
-.vp-stage { position: absolute; inset: 0; }
-.vp-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  display: inline-block;
-}
-.vp-dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
-.vp-dot.bad { background: var(--red); box-shadow: 0 0 8px var(--red); }
-/* Doctor "tak pasti": abu — sengaja bukan hijau, bukan merah. Yang tidak bisa
-   dipastikan tidak boleh tampil lulus maupun gagal. */
-.vp-dot.warn { background: #8a8f98; box-shadow: 0 0 8px #8a8f98; }
 
-/* -------------------------------------------------------------- controls -- */
-.vp-btn {
-  background: var(--green);
-  color: #08130d;
-  border: 0;
-  border-radius: 8px;
-  padding: 7px 12px;
-  font-weight: 650;
-  font-size: 13px;
-  cursor: pointer;
+.brand { display: flex; align-items: center; gap: 0.7rem; }
+.brand-mark {
+  width: 1.6rem; height: 1.6rem; border-radius: 0.4rem;
+  background: linear-gradient(135deg, #2f6fed, #5ec8e8);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,0.35);
 }
-.vp-btn:disabled { opacity: 0.42; cursor: not-allowed; }
-.vp-btn-ghost {
-  background: #18222a;
-  color: var(--text);
-  border: 1px solid var(--line);
-}
-.vp-btn-warn { background: var(--red); color: #1b0908; }
-.vp-seg {
-  display: flex;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.vp-seg button {
-  background: #141c22;
-  color: var(--muted);
-  border: 0;
-  padding: 7px 12px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12.5px;
-}
-.vp-seg button.on { background: var(--green); color: #08130d; font-weight: 650; }
+.brand-name { font-weight: 700; letter-spacing: 0.01em; }
+.brand-sub { font-size: 0.78rem; color: var(--muted); }
 
-/* ---------------------------------------------------------------- panels -- */
-.vp-panel {
+.topbar-actions { display: flex; gap: 0.5rem; }
+
+.stage { position: relative; min-height: 0; }
+.office3d { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+.office3d:active { cursor: grabbing; }
+.office3d canvas { display: block; width: 100%; height: 100%; }
+
+.agent-bar {
   position: absolute;
-  top: 58px;
-  bottom: 12px;
-  width: min(420px, 40vw);
-  z-index: var(--z-side);
+  left: 0.8rem;
+  right: auto;
+  bottom: 1rem;
+  transform: none;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  max-width: min(420px, calc(100% - 1.6rem));
+  padding: 0.4rem 0.5rem;
+  background: rgba(247, 249, 252, 0.92);
+  border: 1px solid var(--panel-border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+}
+
+.agent-menu {
+  position: absolute;
+  left: 0.8rem;
+  bottom: 5.2rem;
+  z-index: 12;
+  min-width: 180px;
   display: flex;
   flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.45rem;
+  background: #fff;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.85rem;
+  box-shadow: var(--shadow);
+}
+.agent-menu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.35rem 0.55rem 0.45rem;
+  border-bottom: 1px solid var(--panel-border);
+  margin-bottom: 0.15rem;
+}
+.agent-menu-head strong {
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.agent-menu-head span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.agent-menu button {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.55rem;
+  font: 600 0.9rem/1.2 var(--font);
+  color: var(--ink);
+  cursor: pointer;
+}
+.agent-menu button:hover {
+  background: #eef4ff;
+  color: var(--accent);
+}
+.agent-chip {
+  border: 1px solid var(--panel-border);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font: 600 0.82rem/1.15 var(--font);
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+}
+.agent-chip-name { line-height: 1.1; }
+.agent-chip-role {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.agent-chip:hover { border-color: var(--accent); color: var(--accent); }
+.agent-chip:hover .agent-chip-role { color: var(--accent); }
+.agent-chip.on { background: #e8f0ff; border-color: var(--accent); color: var(--accent); }
+.agent-chip.on .agent-chip-role { color: var(--accent); }
+.agent-chip[data-status="thinking"] { box-shadow: inset 0 0 0 1px #e0a800; }
+.agent-chip[data-status="meeting"] { box-shadow: inset 0 0 0 1px var(--accent); }
+
+.view-hint {
+  position: absolute;
+  left: 0.8rem;
+  top: 0.7rem;
+  z-index: 5;
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: rgba(247, 249, 252, 0.85);
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  pointer-events: none;
+}
+@media (max-width: 720px) {
+  .view-hint { display: none; }
+  .agent-bar { bottom: 0.6rem; max-width: calc(100% - 1.2rem); }
+  .agent-menu { bottom: 4.8rem; left: 0.6rem; }
+}
+
+.room-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  font: 700 15px/1.15 var(--font);
+  color: var(--ink);
+  background: rgba(255,255,255,0.97);
+  border: 2.5px solid var(--panel-border);
+  border-radius: 0.85rem;
+  padding: 0.4rem 0.85rem;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.14);
+  pointer-events: auto;
+  user-select: none;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+.room-label:hover {
+  opacity: 0.18;
+  background: rgba(255,255,255,0.35);
+}
+.room-label-name { line-height: 1.15; font-size: 1.05em; }
+.room-label-role {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.avatar-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  font: 700 16px/1.15 var(--font);
+  color: var(--ink);
+  background: rgba(255,255,255,0.97);
+  border: 2.5px solid var(--panel-border);
+  border-radius: 0.85rem;
+  padding: 0.45rem 0.9rem;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.14);
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+}
+.avatar-name { line-height: 1.15; font-size: 1.05em; }
+.avatar-role {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.avatar-label:hover { border-color: var(--accent); color: var(--accent); }
+.avatar-label:hover .avatar-role { color: var(--accent); }
+.avatar-label[data-status="thinking"] { border-color: #e0a800; }
+.avatar-label[data-status="meeting"] { border-color: var(--accent); color: var(--accent); }
+
+.avatar-bubble {
+  max-width: 180px;
+  font: 500 11px/1.35 var(--font);
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.7rem;
+  padding: 0.4rem 0.55rem;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+.panel {
+  position: fixed;
+  top: auto;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  width: min(340px, calc(100vw - 1.2rem));
+  height: min(52vh, 480px);
+  max-height: calc(100vh - 5rem);
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  backdrop-filter: blur(10px);
+  border: 1px solid var(--panel-border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
   overflow: hidden;
 }
-.vp-panel.left-0 { left: 12px; }
-.vp-panel.right-0 { right: 12px; }
-.vp-panel-head {
+
+.panel-head {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--line);
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem 0.6rem;
+  border-bottom: 1px solid var(--panel-border);
 }
-.vp-panel-head h2 { margin: 0; font-size: 13px; font-weight: 650; flex: 1; }
-.vp-x {
-  background: transparent;
-  border: 0;
-  color: var(--muted);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0 4px;
-}
-.vp-pad { padding: 12px; overflow-y: auto; flex: 1; }
-.vp-sub {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-  text-transform: uppercase;
-}
-.vp-muted { color: var(--muted); font-size: 12.5px; }
-.vp-err { color: var(--red); font-size: 12.5px; }
-/* A prerequisite that is not finished yet — the one thing on the panel that must
-   not read as neutral grey. */
-.vp-warn { color: var(--amber, #e0b95f); }
-.vp-note {
-  background: #1b2a22;
-  border: 1px solid #2f5340;
-  border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 12.5px;
-}
+.panel-row { padding: 0.6rem 1rem 0; }
+.pad { padding: 0.8rem 1rem; }
+.stack { display: flex; flex-direction: column; gap: 0.75rem; }
+.muted { color: var(--muted); font-size: 0.8rem; }
 
-.vp-input,
-.vp-panel textarea,
-.vp-panel select,
-.vp-full-vp textarea,
-.vp-full-vp select {
-  background: #0f161b;
-  border: 1px solid #34424c;
-  border-radius: 8px;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-  padding: 8px 9px;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.vp-kv {
+.chat-log {
+  flex: 1;
+  overflow: auto;
+  padding: 0.75rem 1rem;
   display: flex;
-  gap: 8px;
-  align-items: baseline;
-  font-size: 12.5px;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-height: 0;
 }
+.meeting-log { max-height: 40vh; }
 
-/* Textarea minimal 2 baris.
- *
- * Satu baris bikin kolom isian tidak terbaca sebagai tempat menulis panjang — operator
- * mengira teksnya cuma muat sebaris. Aturannya ditaruh di CSS, bukan hanya di atribut
- * `rows` tiap komponen, supaya textarea baru tidak bisa masuk dengan satu baris tanpa
- * ketahuan. 18px = padding 8+8 dan border 1+1 dari `.vp-input`; satuan `lh` ikut ukuran
- * font, jadi tetap benar saat font naik ke 16px di HP. Kalau `lh` tidak didukung, seluruh
- * deklarasi ini dibuang browser dan tinggal `rows` yang berlaku — jatuhnya aman. */
-textarea {
-  min-height: calc(2lh + 18px);
-}
-.vp-kv span {
-  color: var(--muted);
-  min-width: 70px;
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.vp-kv b { font-weight: 600; word-break: break-word; }
-
-.vp-code-block,
-.vp-pre {
-  background: #0a0f13;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 9px 10px;
-  font-size: 11.5px;
-  line-height: 1.5;
+.bubble-row { display: flex; }
+.bubble-row.user { justify-content: flex-end; }
+.bubble-row.assistant { justify-content: flex-start; }
+.bubble {
+  max-width: 88%;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.85rem;
+  background: #fff;
+  border: 1px solid var(--panel-border);
   white-space: pre-wrap;
   word-break: break-word;
-  max-height: 260px;
-  overflow: auto;
-  margin: 0;
-  color: #b8cdd8;
+  font-size: 0.92rem;
+  line-height: 1.4;
 }
-.vp-run {
-  border-left: 2px solid var(--line);
-  padding: 2px 0 2px 8px;
-  font-size: 12px;
+.bubble-row.user .bubble {
+  background: #2f6fed;
+  color: #fff;
+  border-color: #2f6fed;
 }
-/* The prerequisite rows are buttons (they open the parent task), so they need the
-   button reset without losing the run-row look. */
-button.vp-run {
+
+.chat-compose {
+  display: flex;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem 1rem;
+  border-top: 1px solid var(--panel-border);
+}
+
+.input {
   width: 100%;
-  background: none;
-  border: 0;
-  border-left: 2px solid var(--line);
-  color: inherit;
+  border: 1px solid var(--panel-border);
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.7rem;
   font: inherit;
-  font-size: 12px;
+  font-size: 16px;
+  background: #fff;
+  color: var(--ink);
+}
+.input:focus { outline: 2px solid rgba(47, 111, 237, 0.35); border-color: var(--accent); }
+
+.btn {
+  border: 1px solid var(--panel-border);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 0.65rem;
+  padding: 0.5rem 0.85rem;
+  font: 600 0.9rem/1.2 var(--font);
   cursor: pointer;
-}
-button.vp-run:hover { border-left-color: #6f8fa3; background: #131c23; }
-
-.vp-chip-btn {
-  background: #16212a;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  color: var(--text);
-  font: inherit;
-  font-size: 12.5px;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-.vp-chip-btn.on { background: #1d3329; border-color: var(--green); }
-
-.vp-turn {
-  background: #16202a;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 8px 10px;
-}
-.vp-turn.talk { border-color: var(--green); box-shadow: 0 0 0 1px #46c08a55; }
-.vp-turn-who {
-  font-size: 11px;
-  color: var(--green);
-  font-weight: 650;
-  display: flex;
-  gap: 6px;
-  align-items: baseline;
-  margin-bottom: 3px;
-}
-.vp-turn-who i { color: var(--muted); font-style: normal; font-weight: 400; font-size: 10px; }
-.vp-turn-body { font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
-
-/* ------------------------------------------------------------- agent card */
-.vp-card-float {
-  position: absolute;
-  right: 12px;
-  top: 58px;
-  z-index: calc(var(--z-side) + 1);
-  width: 250px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 10px 12px;
-  backdrop-filter: blur(10px);
-}
-
-/* ---------------------------------------------------------------- modal -- */
-.vp-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  /* Di atas panel layar penuh: "+ Tugas" (atau tombol N) bisa ditekan saat panel terbuka. */
-  z-index: var(--z-dialog);
-  background: #05080ac9;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-}
-.vp-modal {
-  width: min(560px, 92vw);
-  background: #101820;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  overflow: hidden;
-  padding: 16px 18px;
-}
-.vp-modal h3 { margin: 0 0 4px; font-size: 15px; }
-.vp-modal .vp-sub { margin: 0 0 12px; }
-.vp-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 14px;
-}
-.vp-field { display: block; margin: 10px 0; }
-.vp-field span {
-  display: block;
-  font-size: 10.5px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 5px;
-}
-.vp-field input {
-  width: 100%;
-  background: #0b1218;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 8px 10px;
-  color: var(--text);
-  font: inherit;
-}
-.vp-field input:focus { outline: none; border-color: #3c5a4a; }
-.vp-error { color: #e8705f; font-size: 12px; margin: 6px 0 0; }
-
-/* ---------------------------------------------- full kanban modal (papan) -- */
-.vp-kanban-modal {
-  width: min(1400px, 96vw);
-  height: min(88vh, 900px);
-  background: #101820;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.vp-kanban-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.vp-kanban-head h3 { margin: 0; font-size: 15px; }
-.vp-kanban-head .vp-sub { margin: 2px 0 0; }
-.vp-kanban-search {
-  margin-left: auto;
-  background: #0b1218;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 10px;
-  color: var(--text);
-  font: inherit;
-  min-width: 220px;
-}
-/* Kolomnya dari KanbanColumns (grid 7 kolom yang sama dengan view Kanban); wadah ini
-   hanya menggulir — ke samping di jendela sempit, ke bawah kalau kartunya banyak. */
-.vp-kanban-scroll {
-  padding: 12px;
-  overflow: auto;
-  flex: 1;
-  min-height: 0;
-}
-/* Kotak cari + catatan kebasian: sticky-left supaya tidak ikut tergeser saat grid
-   digulir ke samping. */
-.vp-kanban-tools {
-  position: sticky;
-  left: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  margin-bottom: 10px;
-}
-.vp-kanban-tools .vp-sub { margin: 2px 0 0; }
-/* Papan (top bar): kanban di atas, lebar penuh; kolomnya butuh ±1050px, jadi panel
-   slate yang biasanya max-w-3xl dilebarkan dan kolom digulir ke samping di dalamnya. */
-.vp-full-slate.vp-board-wide { max-width: min(1400px, 96vw); }
-.vp-board-kanban { overflow-x: auto; padding-bottom: 6px; }
-
-/* ------------------------------------------------------------------- 2d -- */
-.vp-col {
-  background: #121b22;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px;
-  min-height: 260px;
-}
-.vp-col-head {
-  display: flex;
-  justify-content: space-between;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-  padding: 2px 4px 8px;
-}
-.vp-count { color: var(--text); font-weight: 700; }
-.vp-card {
-  background: #17222b;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 8px 9px;
-  cursor: pointer;
-}
-.vp-card:hover { border-color: #3c5a4a; }
-.vp-card-title { font-size: 12.5px; line-height: 1.35; }
-.vp-card-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  font-size: 10.5px;
-  color: var(--muted);
-}
-.vp-chip {
-  background: #1f2f28;
-  border-radius: 6px;
-  padding: 2px 6px;
-  color: #9fd8bb;
-}
-.vp-empty { color: #43535e; font-size: 12px; text-align: center; padding: 12px 0; }
-
-/* --------------------------------------------------------------- overlay -- */
-.vp-bubble {
-  background: #0c1520f2;
-  border: 1px solid #3d6d55;
-  border-radius: 12px;
-  padding: 6px 10px;
-  font: 12px/1.4 ui-sans-serif, system-ui, sans-serif;
-  color: #d6e8de;
-  max-width: 220px;
-  box-shadow: 0 6px 20px #0009;
-  white-space: pre-wrap;
-}
-.vp-label {
-  /* opaque backdrop so tags do not visually collide through glass partitions */
-  font: 10px/1 ui-monospace, monospace;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #cfe3ee;
-  background: #0b1218f2;
-  border: 1px solid #2b3b46;
-  border-radius: 999px;
-  padding: 2px 8px;
   white-space: nowrap;
 }
-.vp-label[data-status='working'] { border-color: #46c08a; color: #a8ecc7; }
-.vp-label[data-status='review'] { border-color: #f0b556; color: #f5d79a; }
-.vp-label[data-status='blocked'] { border-color: #e5726f; color: #f3b0ae; }
-
-
-.vp-banner {
-  /* fixed + lapisan teratas: panel layar penuh tidak boleh menyembunyikan error.
-     pointer-events none supaya banner tidak pernah menghalangi tombol di bawahnya. */
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(46px + env(safe-area-inset-bottom));
-  z-index: var(--z-banner);
-  pointer-events: none;
-  background: #3a1c1b;
-  border: 1px solid #6d3a37;
-  border-radius: 9px;
-  padding: 8px 14px;
-  font-size: 12.5px;
-  max-width: 80vw;
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { background: #fff5f4; border-color: #efb4ae; color: var(--danger); }
+.icon-btn {
+  border: 0; background: transparent; cursor: pointer;
+  font-size: 1rem; color: var(--muted); padding: 0.25rem 0.4rem;
 }
 
-/* sprite-office: retro pixel scene; view is rendered from the shared 3D room plan */
-.vp-sprite-toggle button { padding-inline: 9px; }
-.vp-sprite-toggle button.on { background: #c9aa72; color: #30271c; font-weight: 700; }
-.vp-sprite-office { background: #18232a; }
-.vp-sprite-hud {
-  position: sticky; top: 58px; z-index: 4; display: flex; gap: 12px; align-items: center;
-  width: max-content; max-width: calc(100% - 24px); margin: 10px auto 8px; padding: 6px 10px;
-  color: #e8dfc4; background: #25343b; border: 2px solid #62736a; font: 700 11px ui-monospace, monospace;
-  image-rendering: pixelated;
-}
-/* Kanvasnya 820px intrinsik; tanpa batas ini layar HP harus digeser ke samping untuk
-   melihat separuh kantor. Klik tetap tepat karena SpriteOffice memetakan lewat rect. */
-.pixel-office {
-  image-rendering: pixelated; margin: 0 auto 24px; border: 4px solid #596b61; box-shadow: 0 8px 0 #10191e;
-  max-width: calc(100% - 8px); height: auto;
-}
-
-/* ------------------------------------------------------ full-screen panel -- */
-/* Kerangka bersama FullPanel.tsx. Hanya tata letak di sini; warna varian `slate`
-   (Papan/Sistem) tetap dari kelas Tailwind di komponennya supaya tampilannya persis
-   seperti sebelum dipindah. */
-.vp-full {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.vp-full-card {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-  outline: none;
-}
-.vp-full-head { flex: 0 0 auto; }
-.vp-full-title { flex: 1; min-width: 0; }
-.vp-full-title h2 { margin: 0; }
-/* Body yang menggulir, bukan kartunya: header (judul + tutup) selalu terlihat. */
-.vp-full-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* 44×44: ukuran minimum yang masih bisa ditekan jari tanpa meleset. */
-.vp-full-x {
-  min-width: 44px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 0;
-  color: inherit;
+.field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip {
+  border: 1px solid var(--panel-border);
+  background: #fff;
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem;
+  font: 600 0.82rem var(--font);
   cursor: pointer;
 }
-.vp-full-vp {
-  width: min(768px, 100%);
-  max-height: 88vh;
-  background: #101820;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 24px 60px #000a;
+.chip.on { background: #e8f0ff; border-color: var(--accent); color: var(--accent); }
+
+.meeting-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.pill {
+  font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.04em; padding: 0.15rem 0.45rem; border-radius: 999px;
+  background: #e8f0ff; color: var(--accent);
 }
-.vp-full-vp.tall { height: min(88vh, 860px); }
-.vp-full-vp > .vp-full-head { padding: 10px 12px 10px 16px; }
-.vp-full-vp > .vp-full-head h2 { font-size: 15px; }
-.vp-full-vp .vp-full-x { color: var(--muted); margin: -8px -6px -8px 0; }
-.vp-full-vp > .vp-full-body.vp-pad { padding: 16px; }
-
-/* --------------------------------------------- layar kecil-menengah (≤1180) -- */
-/* Satu baris top bar butuh ±1110px (logo+status, 7 tombol, saklar tampilan); di
-   bawah itu tombol paling kanan dulu keluar layar. Jadi: baris 1 = merek + saklar,
-   baris 2 = tombol panel. Batas 1180 dipilih supaya angka agent/tugas yang panjang
-   tidak mendorongnya keluar lagi. */
-@media (max-width: 1180px) {
-  .vp-topbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'brand view' 'nav nav';
-    row-gap: 6px;
-    background: #0b1015f2;
-  }
-  .vp-topbar-brand { grid-area: brand; min-width: 0; }
-  .vp-topbar-view { grid-area: view; }
-  .vp-topbar-nav { grid-area: nav; flex-wrap: wrap; margin-left: 0; }
-  .vp-topbar-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  /* Top bar dua baris menutup terlalu banyak kalau tetap melayang di atas panggung. */
-  .vp-stage { top: var(--vp-topbar-h, 96px); }
-  .vp-k2d { padding-top: 16px; }
-  .vp-sprite-office { padding-top: 0; }
-  .vp-sprite-hud { top: 0; }
-
-  .vp-panel { top: calc(var(--vp-topbar-h, 96px) + 8px); width: min(420px, calc(50vw - 18px)); }
-  .vp-card-float { top: calc(var(--vp-topbar-h, 96px) + 8px); }
+.minutes {
+  white-space: pre-wrap; font: 0.82rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #fff; border: 1px solid var(--panel-border); border-radius: 0.7rem;
+  padding: 0.7rem; max-height: 28vh; overflow: auto;
 }
 
-/* ------------------------------------------------------------ HP (≤720) -- */
+.model-picker { position: relative; }
+.model-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 4px);
+  max-height: 220px; overflow: auto; z-index: 30;
+  background: #fff; border: 1px solid var(--panel-border); border-radius: 0.7rem;
+  box-shadow: var(--shadow);
+}
+.model-item {
+  display: block; width: 100%; text-align: left;
+  border: 0; background: transparent; padding: 0.45rem 0.7rem;
+  font: 0.85rem var(--font); cursor: pointer; color: var(--ink);
+}
+.model-item[data-active="true"], .model-item:hover { background: #eef3fb; }
+.model-empty { padding: 0.5rem 0.7rem; color: var(--muted); font-size: 0.8rem; }
+
+.error-banner {
+  background: #fff5f4; color: var(--danger);
+  border-top: 1px solid #efb4ae; padding: 0.55rem 1rem; font-size: 0.85rem;
+}
+.top-error { border-bottom: 1px solid #efb4ae; border-top: 0; }
+
 @media (max-width: 720px) {
-  .vp-topbar {
-    padding: max(7px, env(safe-area-inset-top)) max(9px, env(safe-area-inset-right)) 7px
-      max(9px, env(safe-area-inset-left));
-    column-gap: 8px;
-  }
-  /* Logo di atas, status di bawahnya: muat dalam tinggi saklar (40px) dan status tidak
-     terpotong jadi "12 a…" di layar 360px. */
-  .vp-topbar-brand { flex-wrap: wrap; column-gap: 8px; row-gap: 0; }
-  .vp-topbar-status { flex-basis: 100%; font-size: 11px; }
-  /* Tujuh tombol tidak muat di 360px. Wrap membuat top bar 3 baris (±140px) dan menelan
-     kanvas; satu baris yang digeser ke samping cuma ±48px. Pudaran di kanan memberi
-     tanda masih ada tombol lain, padding kanan memastikan tombol terakhir bisa keluar
-     dari area pudar. */
-  .vp-topbar-nav {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 calc(-1 * max(9px, env(safe-area-inset-right))) 0 calc(-1 * max(9px, env(safe-area-inset-left)));
-    padding: 0 28px 0 max(9px, env(safe-area-inset-left));
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-  }
-  .vp-topbar-nav::-webkit-scrollbar { display: none; }
-  .vp-topbar .vp-btn,
-  .vp-topbar .vp-seg button {
-    min-height: 40px;
-    flex: 0 0 auto;
-    white-space: nowrap;
-    padding: 0 11px;
-  }
-
-  /* Detail tugas & meja: di desktop panel samping (tidak berubah), di HP lembar penuh
-     yang menutupi segalanya — di 360px panel 40vw tidak terbaca. */
-  .vp-panel,
-  .vp-panel.left-0,
-  .vp-panel.right-0 {
-    position: fixed;
-    inset: 0;
+  .panel {
+    top: auto;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
     width: auto;
-    z-index: var(--z-sheet);
-    border: 0;
-    border-radius: 0;
-    background: #101820;
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    height: min(48dvh, 420px);
+    border-radius: 1rem;
   }
-  .vp-panel > .vp-panel-head { padding-top: max(10px, env(safe-area-inset-top)); }
-  .vp-x { min-width: 44px; min-height: 44px; }
-  .vp-panel-head .vp-x { margin: -8px -6px -8px 0; }
-  .vp-card-float { left: 8px; right: 8px; width: auto; }
-
-  /* Panel layar penuh: tanpa gutter, setinggi viewport yang BENAR-BENAR terlihat
-     (--vp-vvh dari visualViewport, diisi FullPanel) supaya keyboard tidak menutupi
-     input; 100dvh hanya cadangan. */
-  .vp-full {
-    padding: 0;
-    align-items: stretch;
-    top: var(--vp-vvtop, 0px);
-    bottom: auto;
-    height: var(--vp-vvh, 100dvh);
-  }
-  /* `.vp-full >` supaya menang atas `.vp-full-vp.tall` (tinggi tetap desktop). */
-  .vp-full > .vp-full-card {
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    max-height: none;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
-  .vp-full-vp > .vp-full-head { padding-top: max(10px, env(safe-area-inset-top)); }
-  .vp-full-vp > .vp-full-body.vp-pad { padding: 12px; }
-  .vp-full-slate > .vp-full-head { padding: max(14px, env(safe-area-inset-top)) 14px 12px 16px; }
-  .vp-full-slate > .vp-full-body { padding-left: 16px; padding-right: 16px; }
-  .vp-full-body { overflow-wrap: break-word; }
-  /* Kolom pertama tabel (nama model/provider) yang boleh patah; kolom angka jangan. */
-  .vp-full-body td:first-child { overflow-wrap: anywhere; }
-
-  .vp-banner {
-    max-width: calc(100vw - 24px);
-    width: max-content;
-    bottom: calc(72px + env(safe-area-inset-bottom));
-  }
-
-  /* Kanban 2D: satu kolom ±selebar layar, digeser per kolom. Grid 1050px dulu
-     memaksa pengguna menggulir diagonal untuk membaca satu kartu. */
-  .vp-k2d {
-    padding: 12px max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom))
-      max(12px, env(safe-area-inset-left));
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 12px;
-  }
-  .vp-k2d-grid {
-    min-width: 0;
-    grid-template-columns: none;
-    grid-auto-flow: column;
-    grid-auto-columns: min(84vw, 320px);
-  }
-  .vp-k2d-grid > .vp-col { scroll-snap-align: start; }
-
-  .vp-sprite-office { padding-bottom: env(safe-area-inset-bottom); }
-  .vp-sprite-hud { flex-wrap: wrap; justify-content: center; width: auto; gap: 4px 10px; }
-
-  .vp-modal { max-height: calc(100dvh - 40px); overflow-y: auto; }
-  /* Papan dari dinding 3D: di HP juga layar penuh, kolom digeser ke samping. */
-  .vp-modal-backdrop:has(.vp-kanban-modal) { padding: 0; }
-  .vp-kanban-modal {
-    width: 100vw;
-    height: 100dvh;
-    border: 0;
-    border-radius: 0;
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-  .vp-kanban-head { flex-wrap: wrap; padding-top: max(12px, env(safe-area-inset-top)); }
-  .vp-kanban-search { margin-left: 0; min-width: 0; flex: 1 1 100%; order: 3; }
-  .vp-kanban-scroll { scroll-snap-type: x mandatory; scroll-padding-inline: 12px; }
-  /* Papan: sama seperti view Kanban — satu kolom per layar, digeser per kolom. */
-  .vp-board-kanban { scroll-snap-type: x mandatory; }
 }
-
-/* iOS memperbesar halaman saat fokus ke input di bawah 16px dan tidak mengecilkannya
-   lagi. :root menaikkan spesifisitas di atas .vp-input-sm yang juga !important. */
-@media (max-width: 720px), (max-width: 1180px) and (pointer: coarse) {
-  :root :is(input:not([type='checkbox']):not([type='radio']), textarea, select) { font-size: 16px !important; }
-}
-
-/* ------------------------------------------------------- kanban wall board -- */
-.vp-board-title {
-  font: 700 15px/1 ui-sans-serif, system-ui, sans-serif;
-  letter-spacing: 0.18em;
-  color: #cdeedd;
-  text-shadow: 0 0 12px #34d39988;
-  white-space: nowrap;
-}
-.vp-board-col {
-  font: 700 10px/1 ui-monospace, monospace;
-  letter-spacing: 0.14em;
-  color: #8fd8b6;
-  background: #0d2b2088;
-  border: 1px solid #2c6b5188;
-  border-radius: 6px;
-  padding: 3px 7px;
-  white-space: nowrap;
-}
-
-/* --------------------------------------------------- kanban cards on the 3D wall -- */
-.vp-board-cards {
-  /* CSS2D anchors this element at a point; the grid inside centres itself on it */
-  position: relative;
-  width: 0 !important;
-  height: 0 !important;
-  overflow: visible;
-}
-/* the grid's geometry lives inline (see board.ts) so it cannot be overridden */
-.vp-board-cols {
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-/* header row and card row share the same flex track widths, so the labels always
-   sit over their own column */
-.vp-board-colheads,
-.vp-board-cols-row {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-}
-.vp-board-colheads > .vp-board-col { flex: 1 1 0; min-width: 0; text-align: center; }
-.vp-board-cards-col {
-  flex: 1 1 0;
-  min-width: 0;
-  /* the column scrolls so a long backlog stays INSIDE the board */
-  max-height: 210px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding-right: 2px;
-  pointer-events: auto;
-  scrollbar-width: thin;
-}
-.vp-board-cards-col::-webkit-scrollbar { width: 5px; }
-.vp-board-cards-col::-webkit-scrollbar-thumb { background: #3f8f74; border-radius: 3px; }
-.vp-board-card {
-  font: 500 10px/1.25 ui-sans-serif, system-ui, sans-serif;
-  text-align: left;
-  color: #e8f6f0;
-  background: #15495ce6;
-  border: 1px solid #2f7f9cab;
-  border-left: 3px solid #5fd0a6;
-  border-radius: 4px;
-  padding: 3px 5px;
-  cursor: pointer;
-  flex: 0 0 auto;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.vp-board-card:hover { background: #1d6883f2; border-color: #8fe8c6; }
-/* done = klaim worker, bukan bukti: netral. Hijau hanya untuk yang terbukti (TaskPanel/Kanban). */
-.vp-board-card[data-status='done'] { border-left-color: #87949e; }
-.vp-board-card[data-status='review'] { border-left-color: #f0b556; }
-.vp-board-card[data-status='blocked'] { border-left-color: #e5726f; }
-.vp-board-card[data-status='running'] { border-left-color: #58d2f0; }
-.vp-board-card[data-status='archived'] { opacity: 0.58; border-left-color: #87949e; }
-.vp-board-card[data-status='unknown'] { border-left-color: #b38be8; }
-.vp-board-card[data-status='unknown']::after { content: 'STATUS?'; }
-.vp-board-empty { font-size: 9px; color: #4d7f6f; text-align: center; padding: 3px 0; }
-
-/* ---------------------------------------------------- meeting picker rows -- */
-.vp-meeting-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  width: 100%;
-  text-align: left;
-  padding: 8px 10px;
-  border-radius: 7px;
-  border: 1px solid #2f4a5a88;
-  background: #16232bcc;
-  cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
-}
-.vp-meeting-row:hover { background: #1e3542ee; border-color: #4b7f9a; }
-.vp-meeting-row.on { border-color: #44c08a; }
-.vp-meeting-row b { font: 600 12px/1.3 ui-sans-serif, system-ui, sans-serif; color: #e8f6f0; }
-.vp-meeting-row i { font: 400 10px/1.3 ui-monospace, monospace; color: #7f9dad; font-style: normal; }
-.vp-meeting-row:disabled { opacity: 0.5; cursor: default; }
-.vp-live { color: #44c08a; animation: vp-pulse 1.4s ease-in-out infinite; }
-@keyframes vp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-.vp-chip-role {
-  font: 400 9px/1 ui-monospace, monospace;
-  font-style: normal;
-  opacity: 0.65;
-  margin-left: 5px;
-}
-
-/* -------------------------------------------------------- agent spawn rows -- */
-.vp-agent-row {
-  display: flex;
-  /* Stacked, not side-by-side: the panel is ~320px, and one line for the name,
-     the model picker and three buttons truncated the agent name to "defa". */
-  flex-direction: column;
-  align-items: stretch;
-  gap: 7px;
-  padding: 8px 9px;
-  border-radius: 7px;
-  border: 1px solid #2f4a5a88;
-  background: #16232bcc;
-}
-.vp-agent-row.off { opacity: 0.72; }
-.vp-agent-row > .flex { justify-content: flex-end; }
-.vp-agent-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.vp-agent-meta b { font: 600 12px/1.2 ui-sans-serif, system-ui, sans-serif; color: #e8f6f0; }
-.vp-agent-meta i { font: 400 10px/1.2 ui-monospace, monospace; color: #7f9dad; font-style: normal; }
-/* Model picker inside a roster row: full width, under the name. */
-.vp-agent-model {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.vp-agent-model .vp-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 11px;
-  padding: 5px 7px;
-}
-/* ------------------------------------------------------- model picker -- */
-/* Light menu on purpose: the list is long, and dark-on-dark rows at 11px read as
-   a smudge. Black text on a near-white panel is the only version that is legible
-   at this size, and it is the one thing a native <select> popup could not do. */
-.vp-model { position: relative; flex: 1 1 auto; min-width: 0; }
-.vp-model-menu {
-  position: absolute;
-  z-index: 40;
-  top: calc(100% + 4px);
-  left: 0;
-  right: 0;
-  max-height: 260px;
-  overflow: auto;
-  background: #f7f6f2;
-  border: 1px solid #b9b4a8;
-  border-radius: 8px;
-  box-shadow: 0 10px 26px #0007;
-  padding: 4px;
-}
-.vp-model-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  background: none;
-  border: 0;
-  border-radius: 5px;
-  color: #14161a;
-  font: inherit;
-  font-size: 12px;
-  padding: 5px 7px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.vp-model-item[data-active='true'] { background: #1f6f4f; color: #fff; }
-.vp-model-empty { color: #6b6558; font-size: 11px; padding: 5px 7px; }
-
-.vp-btn-danger {
-  border-color: #7f3a3a !important;
-  color: #ffbdbd !important;
-}
-.vp-btn-danger:hover:not(:disabled) { background: #5a2020 !important; border-color: #b04a4a !important; }
-.vp-btn-rosy { border-color: #3a5f7f !important; }
-
-/* ------------------------------------------------- agent spawn: misc states -- */
-.vp-ok {
-  font: 500 11px/1.4 ui-sans-serif, system-ui, sans-serif;
-  color: #8fe8c6;
-  background: #10302866;
-  border: 1px solid #2c6b5188;
-  border-radius: 6px;
-  padding: 7px 9px;
-}
-.vp-tag-warn {
-  font: 400 9px/1 ui-monospace, monospace;
-  color: #ffd479;
-  border: 1px solid #6b5a2c88;
-  border-radius: 4px;
-  padding: 1px 4px;
-  margin-left: 5px;
-  vertical-align: middle;
-}
-
-/* ------------------------------------------------------------- cron panel -- */
-.vp-cron-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 9px 10px;
-  border-radius: 8px;
-  border: 1px solid #2f4a5a88;
-  background: #16232bcc;
-}
-.vp-cron-card.on { border-color: #2c6b5188; }
-.vp-cron-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.vp-cron-top b { font: 600 12px/1.2 ui-sans-serif, system-ui, sans-serif; color: #e8f6f0; }
-.vp-cron-state {
-  font: 700 9px/1 ui-monospace, monospace;
-  letter-spacing: 0.06em;
-  padding: 2px 5px;
-  border-radius: 4px;
-  text-transform: uppercase;
-}
-.vp-cron-state.on { color: #8fe8c6; background: #10302866; border: 1px solid #2c6b51; }
-.vp-cron-state.off { color: #9fb0bd; background: #1b2a3366; border: 1px solid #35485a; }
-.vp-cron-sched {
-  font: 500 11px/1.2 ui-monospace, monospace;
-  font-style: normal;
-  color: #7ab8ff;
-}
-.vp-cron-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  font: 400 10px/1.2 ui-monospace, monospace;
-  color: #7f9dad;
-}
-.vp-cron-bad { color: #ff9c9c; }
-.vp-cron-prompt {
-  font: 400 10px/1.35 ui-sans-serif, system-ui, sans-serif;
-  color: #9fb0bd;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.vp-cron-err {
-  font: 400 10px/1.3 ui-monospace, monospace;
-  color: #ff9c9c;
-  background: #3a1a1a55;
-  border-radius: 4px;
-  padding: 4px 6px;
-}
-.vp-cron-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
-.vp-cron-actions .vp-btn { font-size: 10px; padding: 4px 8px; }
-.vp-cron-run {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 400 10px/1.2 ui-monospace, monospace;
-  color: #7f9dad;
-  padding: 3px 2px;
-}
-.vp-cron-run i { font-style: normal; color: #5f7a8a; }
-.vp-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  font: 400 11px/1.35 ui-sans-serif, system-ui, sans-serif;
-  color: #b9cbd6;
-  cursor: pointer;
-}
-.vp-check input { margin-top: 1px; }
-
-/* --------------------------------------------------------------------- chat -- */
-/* WhatsApp-shaped: a list of conversations, then one thread. The transcript is the
-   only element that grows; header and composer stay put. */
-.vp-chat .vp-chat-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-
-/* header: avatar + name, with a back arrow when a thread is open */
-.vp-chat-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.vp-chat-back {
-  background: none; border: none; color: #9fd8bb; cursor: pointer;
-  font-size: 17px; line-height: 1; padding: 0 2px;
-}
-.vp-chat-head-name { display: flex; flex-direction: column; min-width: 0; }
-.vp-chat-head-name b { font-size: 13px; }
-.vp-chat-head-name i { font-size: 10px; color: var(--muted); font-style: normal; }
-
-/* avatar bubble: initials on a per-name colour so the same agent always looks alike */
-.vp-chat-av {
-  flex: 0 0 auto;
-  width: 34px; height: 34px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
-  font: 600 12px/1 ui-sans-serif, system-ui, sans-serif;
-  color: #eaf2f7;
-}
-
-/* the conversation list */
-.vp-chat-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 9px 8px; width: 100%; text-align: left;
-  background: none; border: none; border-bottom: 1px solid #1b2731;
-  cursor: pointer;
-}
-.vp-chat-row:hover:not(:disabled) { background: #16222b; }
-.vp-chat-row:disabled { opacity: 0.45; cursor: default; }
-.vp-chat-row-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.vp-chat-row-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
-.vp-chat-row-top b { font-size: 12.5px; color: #d6e8de; }
-.vp-chat-row-top i { font-size: 9.5px; color: #5f7a8a; font-style: normal; }
-.vp-chat-row-sub {
-  font-size: 11px; color: var(--muted);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-
-/* new-agent form */
-.vp-chat-new { display: flex; flex-direction: column; gap: 6px; }
-.vp-chat-new input { font-size: 12px; }
-
-/* the thread */
-.vp-chat-scroll {
-  flex: 1; min-height: 0; overflow-y: auto;
-  display: flex; flex-direction: column; gap: 6px;
-  padding: 4px 2px;
-  /* faint dotted paper, so the thread reads as a separate surface */
-  background-image: radial-gradient(#1a242c 1px, transparent 1px);
-  background-size: 14px 14px;
-  border-radius: 8px;
-}
-.vp-chat-empty {
-  margin: auto; text-align: center; font-size: 12px;
-  color: #b9cbd6; line-height: 1.6; padding: 20px 12px;
-}
-.vp-msg {
-  max-width: 84%; border-radius: 12px; padding: 7px 10px;
-  font: 400 12px/1.45 ui-sans-serif, system-ui, sans-serif;
-  /* long tokens (paths, URLs) must wrap, not widen the panel */
-  overflow-wrap: anywhere; white-space: pre-wrap;
-}
-.vp-msg.user { align-self: flex-end; background: #1f5c46; color: #eafaf1; border-bottom-right-radius: 3px; }
-.vp-msg.assistant { align-self: flex-start; background: #1d2b35; color: #d3e2ec; border-bottom-left-radius: 3px; }
-.vp-msg-time { font: 400 9px/1 ui-monospace, monospace; color: #7f97a6; margin-top: 4px; text-align: right; }
-.vp-msg.assistant .vp-msg-time { color: #5f7a8a; }
-
-/* three-dot typing indicator */
-.vp-typing { display: flex; gap: 4px; align-items: center; height: 12px; }
-.vp-typing span {
-  width: 5px; height: 5px; border-radius: 50%; background: #6d8ea3;
-  animation: vp-blink 1.2s infinite ease-in-out;
-}
-.vp-typing span:nth-child(2) { animation-delay: 0.2s; }
-.vp-typing span:nth-child(3) { animation-delay: 0.4s; }
-@keyframes vp-blink {
-  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
-  30% { opacity: 1; transform: translateY(-2px); }
-}
-
-/* composer */
-.vp-chat-input {
-  display: flex; gap: 6px; align-items: flex-end;
-  border-top: 1px solid #23313c; padding-top: 8px;
-}
-.vp-chat-input textarea { flex: 1; resize: none; max-height: 120px; }
-.vp-chat-send {
-  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
-  border: none; cursor: pointer;
-  background: #2f7f5f; color: #eafaf1; font-size: 14px;
-}
-.vp-chat-send:disabled { background: #26343d; color: #5f7a8a; cursor: default; }
-.vp-chat-reset {
-  background: none; border: none; color: #7f97a6; cursor: pointer;
-  font-size: 10px; text-decoration: underline; align-self: center; padding: 2px;
-}
-.vp-chat-reset:hover { color: #e8b978; }
-
-/* ------------------------------------------------- cross-menu action items -- */
-/* One row per proposed task. The row is a checkbox + the deliverable, with the
-   owner picker underneath, because the owner is the part that needs a decision:
-   the minutes often name nobody, and an item assigned to nobody is not work. */
-.vp-action {
-  border: 1px solid #23313c;
-  border-radius: 8px;
-  padding: 7px 8px;
-  background: #131c23;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.vp-action.on { border-color: #2f5a45; background: #14211b; }
-.vp-action-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding-left: 22px;
-}
-.vp-input-sm {
-  font-size: 10.5px !important;
-  padding: 3px 6px !important;
-  max-width: 150px;
-}
-/* Origin chips. Colour-coded by source so the board can be read at a glance:
-   green = meeting, blue = cron, amber = the source named an owner we do not know. */
-.vp-chip-meeting { background: #1d2f3d; color: #8fc4e8; }
-.vp-chip-cron { background: #33291a; color: #e0bd7a; }
-.vp-chip-agent { background: #2a2337; color: #c0a8e8; }
-.vp-chip-warn { background: #3a2a18; color: #e8b978; }
-
-/* Armed destructive button: one more click fires it. */
-.vp-btn-armed {
-  background: #6b2020 !important;
-  border-color: #b04a4a !important;
-  color: #ffe0e0 !important;
-}
-
-/* ------------------------------------------------- collapsible long text -- */
-.vp-collapse { display: flex; flex-direction: column; gap: 5px; }
-.vp-collapse-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  text-align: left;
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: #12191fcc;
-  cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
-}
-.vp-collapse-head:hover { background: #1a242b; border-color: #3b5568; }
-.vp-collapse-head.open { border-color: #2c6b51; }
-.vp-collapse-caret { font-size: 9px; color: #7f9dad; width: 9px; }
-.vp-collapse-label {
-  font: 700 10px/1 ui-monospace, monospace;
-  letter-spacing: 0.12em;
-  color: #8fd8b6;
-  text-transform: uppercase;
-}
-.vp-collapse-count {
-  font: 500 9px/1 ui-monospace, monospace;
-  color: #7f9dad;
-  background: #1b2a3366;
-  border-radius: 999px;
-  padding: 2px 6px;
-}
-.vp-collapse-hint {
-  margin-left: auto;
-  font: 400 9px/1 ui-sans-serif, system-ui, sans-serif;
-  color: #5f7a8a;
-}
-/* pre-wrap alone lets a long unbroken token widen the panel instead of wrapping */
-.vp-pre-block { overflow-wrap: anywhere; word-break: normal; max-height: 380px; }

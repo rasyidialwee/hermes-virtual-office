@@ -1,8 +1,8 @@
 {
   "name": "hermes-virtual-office",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "An open-source 3D virtual workspace & meeting simulator for autonomous AI agents.",
+  "description": "A simple isometric virtual office for Hermes Agent profiles.",
   "license": "MIT",
   "engines": {
     "node": ">=20"
@@ -12,7 +12,7 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "selftest": "tsx scripts/selftest.ts"
+    "check": "tsx scripts/check.ts"
   },
   "dependencies": {
     "next": "^15.1.0",

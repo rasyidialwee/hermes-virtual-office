@@ -4,45 +4,29 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 export type ModelChoice = { model: string; provider: string; label: string }
 
-/**
- * Filter for the picker's suggestion list.
- *
- * Type three characters and the list narrows to matching labels; fewer than three
- * shows everything (there are ~400 models, so the list is capped and says how many
- * were left out rather than silently dropping them).
- *
- * Pure and exported because it is the one piece of logic here worth pinning in the
- * self-test — the rest is DOM wiring.
- */
-export function filterModels(models: ModelChoice[], query: string, limit = 80): { shown: ModelChoice[]; total: number } {
+export function filterModels(
+  models: ModelChoice[],
+  query: string,
+  limit = 80,
+): { shown: ModelChoice[]; total: number } {
   const needle = query.trim().toLowerCase()
-  const hit = needle.length >= 3 ? models.filter((m) => m.label.toLowerCase().includes(needle)) : models
+  const hit =
+    needle.length >= 3 ? models.filter((m) => m.label.toLowerCase().includes(needle)) : models
   return { shown: hit.slice(0, limit), total: hit.length }
 }
 
-/**
- * Model chooser: a text field that suggests, over a LIGHT menu.
- *
- * A native `<select>` was the first version and it could not be themed — the popup
- * is browser chrome, so the list stayed dark on a dark panel and every row read as
- * a smudge. A menu we draw ourselves can be light with black text, and it can also
- * be typed into, which is the only way to find one of ~400 models by name.
- *
- * The value is still a model id and can be typed by hand: a suggestion list is a
- * convenience, not a gate.
- */
 export default function ModelPicker({
   value,
   onChange,
   models,
-  emptyLabel,
+  emptyLabel = 'pilih model…',
   disabled,
   title,
 }: {
   value: string
-  onChange: (model: string) => void
+  onChange: (model: string, provider?: string) => void
   models: ModelChoice[]
-  emptyLabel: string
+  emptyLabel?: string
   disabled?: boolean
   title?: string
 }) {
@@ -57,8 +41,6 @@ export default function ModelPicker({
 
   useEffect(() => {
     if (!open) return
-    // Close on an outside click. `mousedown`, not `click`: the input blurs first on
-    // some browsers and a click-outside listener then never sees the event.
     const onDoc = (event: MouseEvent) => {
       if (!box.current?.contains(event.target as Node)) {
         setOpen(false)
@@ -69,16 +51,14 @@ export default function ModelPicker({
     return () => document.removeEventListener('mousedown', onDoc)
   }, [open])
 
-  function choose(model: string) {
-    onChange(model)
+  function choose(model: string, provider?: string) {
+    onChange(model, provider)
     setOpen(false)
     setQuery('')
   }
 
   function onKeyDown(event: React.KeyboardEvent) {
     if (event.key === 'Escape') {
-      // Menu yang terbuka "memakan" ESC ini; tanpa preventDefault panel di
-      // belakangnya ikut tertutup dan pilihan yang sedang diketik hilang.
       if (open) event.preventDefault()
       return setOpen(false)
     }
@@ -91,21 +71,20 @@ export default function ModelPicker({
     }
     if (event.key === 'Enter' && open && shown[active]) {
       event.preventDefault()
-      choose(shown[active].model)
+      choose(shown[active].model, shown[active].provider)
     }
   }
 
   return (
-    <div className="vp-model" ref={box}>
+    <div className="model-picker" ref={box}>
       <input
-        className="vp-input"
+        className="input"
         value={text}
         disabled={disabled}
         title={title}
         placeholder={emptyLabel}
         role="combobox"
         aria-expanded={open}
-        aria-controls="vp-model-menu"
         autoComplete="off"
         spellCheck={false}
         onChange={(e) => {
@@ -121,38 +100,27 @@ export default function ModelPicker({
         onKeyDown={onKeyDown}
       />
       {open && (
-        <div className="vp-model-menu" id="vp-model-menu" role="listbox">
-          <button
-            type="button"
-            className="vp-model-item"
-            data-active={active === -1}
-            onMouseDown={(e) => {
-              e.preventDefault()
-              choose('')
-            }}
-          >
-            {emptyLabel}
-          </button>
+        <div className="model-menu" role="listbox">
           {shown.map((m, i) => (
             <button
               key={`${m.provider}/${m.model}`}
               type="button"
               role="option"
               aria-selected={i === active}
-              className="vp-model-item"
+              className="model-item"
               data-active={i === active}
               onMouseEnter={() => setActive(i)}
               onMouseDown={(e) => {
                 e.preventDefault()
-                choose(m.model)
+                choose(m.model, m.provider)
               }}
             >
               {m.label}
             </button>
           ))}
-          {!shown.length && <div className="vp-model-empty">tidak ada model yang cocok</div>}
+          {!shown.length && <div className="model-empty">no matching model</div>}
           {total > shown.length && (
-            <div className="vp-model-empty">…{total - shown.length} lainnya, ketik untuk mempersempit</div>
+            <div className="model-empty">…{total - shown.length} more — type to filter</div>
           )}
         </div>
       )}
